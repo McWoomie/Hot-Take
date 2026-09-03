@@ -116,6 +116,15 @@ class _HotTakeHomeState extends State<HotTakeHome> {
       if (vote == Vote.right) opinion.rightVotes++;
       opinion.myVote = vote;
     });
+    _showReactionBurst();
+  }
+
+  void _showReactionBurst() {
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => ReactionBurst(onFinished: entry.remove),
+    );
+    Overlay.of(context).insert(entry);
   }
 
   Future<void> _openCreateDialog() async {
@@ -213,6 +222,104 @@ class _HotTakeHomeState extends State<HotTakeHome> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class ReactionBurst extends StatefulWidget {
+  const ReactionBurst({super.key, required this.onFinished});
+
+  final VoidCallback onFinished;
+
+  @override
+  State<ReactionBurst> createState() => _ReactionBurstState();
+}
+
+class _ReactionBurstState extends State<ReactionBurst>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  static const _reactions = [
+    ('📣', -0.38, -0.28, -0.16, -0.72, -0.28),
+    ('🔥', -0.12, -0.18, -0.05, -0.88, 0.18),
+    ('😂', 0.16, -0.24, 0.15, -0.74, -0.15),
+    ('📣', 0.39, -0.12, 0.30, -0.60, 0.24),
+    ('🔥', -0.29, 0.04, -0.40, -0.42, 0.14),
+    ('😂', 0.02, 0.08, 0.04, -0.52, -0.22),
+    ('🔥', 0.31, 0.07, 0.42, -0.38, -0.12),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _controller =
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 850),
+          )
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed) widget.onFinished();
+          })
+          ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Material(
+        color: Colors.transparent,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final progress = Curves.easeOutCubic.transform(_controller.value);
+            final opacity =
+                1 -
+                Curves.easeIn.transform(
+                  ((_controller.value - 0.45) / 0.55).clamp(0.0, 1.0),
+                );
+            return Stack(
+              children: [
+                for (var i = 0; i < _reactions.length; i++)
+                  Align(
+                    alignment: Alignment(
+                      _reactions[i].$2 +
+                          (_reactions[i].$4 - _reactions[i].$2) * progress,
+                      _reactions[i].$3 +
+                          (_reactions[i].$5 - _reactions[i].$3) * progress,
+                    ),
+                    child: Opacity(
+                      opacity: opacity,
+                      child: Transform.rotate(
+                        angle: (i.isEven ? -0.35 : 0.35) * progress,
+                        child: Transform.scale(
+                          scale:
+                              0.35 +
+                              Curves.elasticOut.transform(
+                                    (_controller.value * 1.8).clamp(0.0, 1.0),
+                                  ) *
+                                  0.9,
+                          child: Text(
+                            _reactions[i].$1,
+                            style: const TextStyle(
+                              fontSize: 54,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
