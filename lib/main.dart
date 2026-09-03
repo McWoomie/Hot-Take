@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() => runApp(const HotTakeApp());
 
@@ -37,7 +40,99 @@ class HotTakeApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const HotTakeHome(),
+      home: const JumpscareGate(child: HotTakeHome()),
+    );
+  }
+}
+
+class JumpscareGate extends StatefulWidget {
+  const JumpscareGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<JumpscareGate> createState() => _JumpscareGateState();
+}
+
+class _JumpscareGateState extends State<JumpscareGate>
+    with SingleTickerProviderStateMixin {
+  final Random _random = Random();
+  late final AnimationController _controller;
+  bool _isShowing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 720),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            setState(() => _isShowing = false);
+          }
+        });
+    HardwareKeyboard.instance.addHandler(_handleKeyEvent);
+  }
+
+  bool _handleKeyEvent(KeyEvent event) {
+    if (event is KeyDownEvent) _tryJumpscare();
+    return false;
+  }
+
+  void _tryJumpscare() {
+    if (_isShowing || _random.nextInt(100) != 0) return;
+    setState(() => _isShowing = true);
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _tryJumpscare(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          if (_isShowing)
+            IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  final entrance = Curves.easeOutBack.transform(
+                    (_controller.value / 0.28).clamp(0.0, 1.0),
+                  );
+                  final fade =
+                      1 - ((_controller.value - 0.68) / 0.32).clamp(0.0, 1.0);
+                  return Opacity(
+                    opacity: fade,
+                    child: ColoredBox(
+                      color: _controller.value * 10 % 2 < 1
+                          ? const Color(0xFFE32636)
+                          : const Color(0xFF1455D9),
+                      child: Transform.scale(
+                        scale: 0.45 + entrance * 0.7,
+                        child: child,
+                      ),
+                    ),
+                  );
+                },
+                child: Image.asset(
+                  'assets/images/freddy_jumpscare.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
