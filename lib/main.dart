@@ -7,14 +7,14 @@ class HotTakeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF181719);
-    const coral = Color(0xFFFF5A3D);
+    const ink = Color(0xFF102A56);
+    const coral = Color(0xFFE32636);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Hot Take',
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF8F6F1),
+        scaffoldBackgroundColor: const Color(0xFFEEF3FF),
         colorScheme: ColorScheme.fromSeed(
           seedColor: coral,
           surface: Colors.white,
@@ -22,11 +22,11 @@ class HotTakeApp extends StatelessWidget {
         textTheme: ThemeData.light().textTheme.apply(
           bodyColor: ink,
           displayColor: ink,
-          fontFamily: 'Arial',
+          fontFamily: 'Comic Sans MS',
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: const Color(0xFFF4F2ED),
+          fillColor: const Color(0xFFE8EEFF),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,
@@ -146,7 +146,7 @@ class _HotTakeHomeState extends State<HotTakeHome> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F6F1),
+        backgroundColor: const Color(0xFFEEF3FF),
         surfaceTintColor: Colors.transparent,
         toolbarHeight: 72,
         titleSpacing: 24,
@@ -159,7 +159,7 @@ class _HotTakeHomeState extends State<HotTakeHome> {
               icon: const Icon(Icons.add_rounded),
               label: const Text('Post a take'),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF181719),
+                backgroundColor: const Color(0xFF1455D9),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
@@ -333,7 +333,7 @@ class _Logo extends StatelessWidget {
     children: [
       DecoratedBox(
         decoration: BoxDecoration(
-          color: Color(0xFFFF5A3D),
+          color: Color(0xFFE32636),
           shape: BoxShape.circle,
         ),
         child: Padding(
@@ -363,7 +363,11 @@ class _Hero extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(20, 18, 20, 40),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 54),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFE9A8),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE32636), Color(0xFF1455D9)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
@@ -371,7 +375,7 @@ class _Hero extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white70,
+              color: Colors.white24,
               borderRadius: BorderRadius.circular(99),
             ),
             child: const Text(
@@ -380,6 +384,7 @@ class _Hero extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.2,
+                color: Colors.white,
               ),
             ),
           ),
@@ -392,24 +397,21 @@ class _Hero extends StatelessWidget {
               height: 1.05,
               fontWeight: FontWeight.w900,
               letterSpacing: -1.5,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: 12),
           const Text(
             'Drop an opinion, give people two choices, and let the crowd decide.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 17,
-              height: 1.5,
-              color: Color(0xFF635B4B),
-            ),
+            style: TextStyle(fontSize: 17, height: 1.5, color: Colors.white),
           ),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: onCreate,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFFF5A3D),
-              foregroundColor: Colors.white,
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF1455D9),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             ),
             child: const Text(
@@ -440,7 +442,7 @@ class OpinionCard extends StatelessWidget {
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: Color(0xFFE8E4DC)),
+        side: const BorderSide(color: Color(0xFFB8C8F5)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -451,7 +453,7 @@ class OpinionCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: const Color(0xFF181719),
+                  backgroundColor: const Color(0xFF1455D9),
                   child: Text(
                     opinion.author[0],
                     style: const TextStyle(
@@ -476,7 +478,7 @@ class OpinionCard extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF4F2ED),
+                    color: const Color(0xFFFFE8EB),
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
@@ -507,14 +509,14 @@ class OpinionCard extends StatelessWidget {
                   label: opinion.leftSide,
                   percentage: leftPercent,
                   selected: opinion.myVote == Vote.left,
-                  color: const Color(0xFFFF5A3D),
+                  color: const Color(0xFFE32636),
                   onPressed: () => onVote(Vote.left),
                 );
                 final right = _VoteButton(
                   label: opinion.rightSide,
                   percentage: rightPercent,
                   selected: opinion.myVote == Vote.right,
-                  color: const Color(0xFF6157D9),
+                  color: const Color(0xFF1455D9),
                   onPressed: () => onVote(Vote.right),
                 );
                 return narrow
@@ -720,7 +722,7 @@ class _CreateOpinionDialogState extends State<CreateOpinionDialog> {
                       key: const Key('publishButton'),
                       onPressed: _submit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF5A3D),
+                        backgroundColor: const Color(0xFFE32636),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 14,
