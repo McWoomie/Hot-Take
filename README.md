@@ -7,5 +7,4 @@
 3. Select **Post a take** or **Start a debate** to share an opinion and give
    people two sides to choose from.
 
-No account or download is required. Your posts and votes are saved
-automatically.
+No account or download is required.

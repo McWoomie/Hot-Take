@@ -11,17 +11,33 @@ import 'opinion_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  final auth = FirebaseAuth.instance;
-  if (auth.currentUser == null) await auth.signInAnonymously();
-  final repository = OpinionRepository(FirebaseFirestore.instance, auth);
-  await repository.seedIfEmpty();
-  runApp(HotTakeApp(repository: repository));
+  var usingLocalData = false;
+  OpinionRepository repository;
+  try {
+    final options = DefaultFirebaseOptions.currentPlatform;
+    if (options.projectId.isEmpty || options.apiKey.isEmpty) {
+      throw StateError('Firebase has not been configured.');
+    }
+    await Firebase.initializeApp(options: options);
+    final auth = FirebaseAuth.instance;
+    if (auth.currentUser == null) await auth.signInAnonymously();
+    repository = FirestoreOpinionRepository(FirebaseFirestore.instance, auth);
+    await repository.seedIfEmpty();
+  } catch (_) {
+    repository = MemoryOpinionRepository();
+    usingLocalData = true;
+  }
+  runApp(HotTakeApp(repository: repository, usingLocalData: usingLocalData));
 }
 
 class HotTakeApp extends StatelessWidget {
-  const HotTakeApp({super.key, required this.repository});
+  const HotTakeApp({
+    super.key,
+    required this.repository,
+    required this.usingLocalData,
+  });
   final OpinionRepository repository;
+  final bool usingLocalData;
 
   @override
   Widget build(BuildContext context) {
@@ -55,14 +71,22 @@ class HotTakeApp extends StatelessWidget {
           ),
         ),
       ),
-      home: HotTakeHome(repository: repository),
+      home: HotTakeHome(
+        repository: repository,
+        usingLocalData: usingLocalData,
+      ),
     );
   }
 }
 
 class HotTakeHome extends StatefulWidget {
-  const HotTakeHome({super.key, required this.repository});
+  const HotTakeHome({
+    super.key,
+    required this.repository,
+    required this.usingLocalData,
+  });
   final OpinionRepository repository;
+  final bool usingLocalData;
   @override
   State<HotTakeHome> createState() => _HotTakeHomeState();
 }
@@ -174,6 +198,17 @@ class _HotTakeHomeState extends State<HotTakeHome> {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _Hero(onCreate: _openCreateDialog)),
+          if (widget.usingLocalData)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: Text(
+                  'Preview mode: posts and votes will reset when this page is refreshed.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF77716C)),
+                ),
+              ),
+            ),
           if (_loadError != null)
             SliverToBoxAdapter(
               child: Padding(

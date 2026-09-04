@@ -29,13 +29,17 @@ class Opinion {
 
   int get totalVotes => leftVotes + rightVotes;
 
-  Opinion copyWith({Vote? myVote}) => Opinion(
+  Opinion copyWith({
+    Vote? myVote,
+    int? leftVotes,
+    int? rightVotes,
+  }) => Opinion(
     id: id,
     prompt: prompt,
     leftSide: leftSide,
     rightSide: rightSide,
-    leftVotes: leftVotes,
-    rightVotes: rightVotes,
+    leftVotes: leftVotes ?? this.leftVotes,
+    rightVotes: rightVotes ?? this.rightVotes,
     author: author,
     createdAt: createdAt,
     category: category,
