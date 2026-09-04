@@ -30,7 +30,7 @@ Future<void> main() async {
   runApp(HotTakeApp(repository: repository, usingLocalData: usingLocalData));
 }
 
-class HotTakeApp extends StatelessWidget {
+class HotTakeApp extends StatefulWidget {
   const HotTakeApp({
     super.key,
     required this.repository,
@@ -40,12 +40,20 @@ class HotTakeApp extends StatelessWidget {
   final bool usingLocalData;
 
   @override
+  State<HotTakeApp> createState() => _HotTakeAppState();
+}
+
+class _HotTakeAppState extends State<HotTakeApp> {
+  var _darkMode = false;
+
+  @override
   Widget build(BuildContext context) {
     const ink = Color(0xFF181719);
     const coral = Color(0xFFFF5A3D);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Hot Take',
+      themeMode: _darkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF8F6F1),
@@ -71,9 +79,38 @@ class HotTakeApp extends StatelessWidget {
           ),
         ),
       ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFF181719),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: coral,
+          brightness: Brightness.dark,
+          surface: const Color(0xFF242326),
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF181719),
+          foregroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+        ),
+        textTheme: ThemeData.dark().textTheme.apply(
+          bodyColor: Colors.white,
+          displayColor: Colors.white,
+          fontFamily: 'Arial',
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF302E32),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
       home: HotTakeHome(
-        repository: repository,
-        usingLocalData: usingLocalData,
+        repository: widget.repository,
+        usingLocalData: widget.usingLocalData,
+        darkMode: _darkMode,
+        onToggleDarkMode: () => setState(() => _darkMode = !_darkMode),
       ),
     );
   }
@@ -84,9 +121,13 @@ class HotTakeHome extends StatefulWidget {
     super.key,
     required this.repository,
     required this.usingLocalData,
+    required this.darkMode,
+    required this.onToggleDarkMode,
   });
   final OpinionRepository repository;
   final bool usingLocalData;
+  final bool darkMode;
+  final VoidCallback onToggleDarkMode;
   @override
   State<HotTakeHome> createState() => _HotTakeHomeState();
 }
@@ -171,12 +212,21 @@ class _HotTakeHomeState extends State<HotTakeHome> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F6F1),
+        backgroundColor: widget.darkMode
+            ? const Color(0xFF181719)
+            : const Color(0xFFF8F6F1),
         surfaceTintColor: Colors.transparent,
         toolbarHeight: 72,
         titleSpacing: 24,
         title: const _Logo(),
         actions: [
+          IconButton(
+            onPressed: widget.onToggleDarkMode,
+            tooltip: widget.darkMode ? 'Use light mode' : 'Use dark mode',
+            icon: Icon(
+              widget.darkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 24),
             child: FilledButton.icon(
@@ -482,10 +532,14 @@ class OpinionCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: Color(0xFFE8E4DC)),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF454248)
+              : const Color(0xFFE8E4DC),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(24),
