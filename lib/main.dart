@@ -1,9 +1,27 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-void main() => runApp(const HotTakeApp());
+import 'firebase_options.dart';
+import 'opinion.dart';
+import 'opinion_repository.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final auth = FirebaseAuth.instance;
+  if (auth.currentUser == null) await auth.signInAnonymously();
+  final repository = OpinionRepository(FirebaseFirestore.instance, auth);
+  await repository.seedIfEmpty();
+  runApp(HotTakeApp(repository: repository));
+}
 
 class HotTakeApp extends StatelessWidget {
-  const HotTakeApp({super.key});
+  const HotTakeApp({super.key, required this.repository});
+  final OpinionRepository repository;
 
   @override
   Widget build(BuildContext context) {
@@ -37,86 +55,57 @@ class HotTakeApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const HotTakeHome(),
+      home: HotTakeHome(repository: repository),
     );
   }
 }
 
-enum Vote { left, right }
-
-class Opinion {
-  Opinion({
-    required this.prompt,
-    required this.leftSide,
-    required this.rightSide,
-    required this.leftVotes,
-    required this.rightVotes,
-    required this.author,
-    required this.timeAgo,
-    required this.category,
-  });
-  final String prompt;
-  final String leftSide;
-  final String rightSide;
-  int leftVotes;
-  int rightVotes;
-  final String author;
-  final String timeAgo;
-  final String category;
-  Vote? myVote;
-  int get totalVotes => leftVotes + rightVotes;
-}
-
 class HotTakeHome extends StatefulWidget {
-  const HotTakeHome({super.key});
+  const HotTakeHome({super.key, required this.repository});
+  final OpinionRepository repository;
   @override
   State<HotTakeHome> createState() => _HotTakeHomeState();
 }
 
 class _HotTakeHomeState extends State<HotTakeHome> {
-  final List<Opinion> _opinions = [
-    Opinion(
-      prompt: 'Pineapple belongs on pizza.',
-      leftSide: 'Absolutely',
-      rightSide: 'Never',
-      leftVotes: 128,
-      rightVotes: 94,
-      author: 'Maya',
-      timeAgo: '12 min',
-      category: 'Food',
-    ),
-    Opinion(
-      prompt: 'Working from home makes teams more productive.',
-      leftSide: 'Remote wins',
-      rightSide: 'Office wins',
-      leftVotes: 203,
-      rightVotes: 147,
-      author: 'Chris',
-      timeAgo: '1 hr',
-      category: 'Work',
-    ),
-    Opinion(
-      prompt: 'The book is almost always better than the movie.',
-      leftSide: 'Book first',
-      rightSide: 'Movies rule',
-      leftVotes: 76,
-      rightVotes: 52,
-      author: 'Jordan',
-      timeAgo: '3 hr',
-      category: 'Culture',
-    ),
-  ];
+  late final StreamSubscription<List<Opinion>> _opinionsSubscription;
+  List<Opinion> _opinions = const [];
+  final Map<String, Vote> _myVotes = {};
+  String? _loadError;
 
-  void _vote(Opinion opinion, Vote vote) {
-    setState(() {
-      if (opinion.myVote == vote) return;
-      if (opinion.myVote == Vote.left) opinion.leftVotes--;
-      if (opinion.myVote == Vote.right) opinion.rightVotes--;
-      if (vote == Vote.left) opinion.leftVotes++;
-      if (vote == Vote.right) opinion.rightVotes++;
-      opinion.myVote = vote;
-    });
-    _showReactionBurst();
+  @override
+  void initState() {
+    super.initState();
+    _opinionsSubscription = widget.repository.watchOpinions().listen(
+      (opinions) {
+        if (mounted) setState(() => _opinions = opinions);
+      },
+      onError: (Object error) {
+        if (mounted) setState(() => _loadError = 'Could not load debates: $error');
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _opinionsSubscription.cancel();
+    super.dispose();
+  }
+
+  Future<void> _vote(Opinion opinion, Vote vote) async {
+    try {
+      await widget.repository.vote(opinion, vote);
+      if (mounted) {
+        setState(() => _myVotes[opinion.id] = vote);
+        _showReactionBurst();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not record your vote: $error')),
+        );
+      }
+    }
   }
 
   void _showReactionBurst() {
@@ -128,16 +117,28 @@ class _HotTakeHomeState extends State<HotTakeHome> {
   }
 
   Future<void> _openCreateDialog() async {
-    final created = await showDialog<Opinion>(
+    final created = await showDialog<({String prompt, String left, String right})>(
       context: context,
       builder: (context) => const CreateOpinionDialog(),
     );
     if (created != null) {
-      setState(() => _opinions.insert(0, created));
-      if (mounted) {
+      try {
+        await widget.repository.create(
+          prompt: created.prompt,
+          leftSide: created.left,
+          rightSide: created.right,
+        );
+        if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Your hot take is live!')));
+        }
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not publish your take: $error')),
+          );
+        }
       }
     }
   }
@@ -173,6 +174,13 @@ class _HotTakeHomeState extends State<HotTakeHome> {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _Hero(onCreate: _openCreateDialog)),
+          if (_loadError != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(_loadError!, style: const TextStyle(color: Colors.red)),
+              ),
+            ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 60),
             sliver: SliverList.separated(
@@ -208,7 +216,9 @@ class _HotTakeHomeState extends State<HotTakeHome> {
                     ),
                   );
                 }
-                final opinion = _opinions[index - 1];
+                final opinion = _opinions[index - 1].copyWith(
+                  myVote: _myVotes[_opinions[index - 1].id],
+                );
                 return Center(
                   child: SizedBox(
                     width: 760,
@@ -630,15 +640,10 @@ class _CreateOpinionDialogState extends State<CreateOpinionDialog> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     Navigator.of(context).pop(
-      Opinion(
+      (
         prompt: _prompt.text.trim(),
-        leftSide: _left.text.trim(),
-        rightSide: _right.text.trim(),
-        leftVotes: 0,
-        rightVotes: 0,
-        author: 'You',
-        timeAgo: 'now',
-        category: 'New',
+        left: _left.text.trim(),
+        right: _right.text.trim(),
       ),
     );
   }
